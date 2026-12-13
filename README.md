@@ -1,4 +1,7 @@
 # Paper
 
-`Paper` is a lightweight clipboard history for macOS.
+A lightweight and standalone clipboard history for macOS.
 
+## License
+
+[MIT](./LICENSE)
