@@ -1,13 +1,7 @@
-//
-//  AppDelegate.h
-//  Paper
-//
-//  Created by d3ller on 27/11/2026.
-//
-
+#import "src/PaperStatusBarDelegate.h"
 #import <Cocoa/Cocoa.h>
 
-@interface AppDelegate : NSObject <NSApplicationDelegate>
+@interface AppDelegate : NSObject <NSApplicationDelegate, PaperStatusBarDelegate>
 
 
 @end

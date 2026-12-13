@@ -1,0 +1,31 @@
+#import <Foundation/Foundation.h>
+
+NS_ASSUME_NONNULL_BEGIN
+
+typedef NS_ENUM(NSUInteger, PaperCopyType) {
+  PaperCopyTypeLink = 1,
+  PaperCopyTypeImage,
+  PaperCopyTypeText,
+  PaperCopyTypeFile
+};
+
+@interface PaperCopy : NSObject
+
+- (instancetype)init NS_UNAVAILABLE;
++ (instancetype)new NS_UNAVAILABLE;
+
+- (instancetype)initWithText:(NSString *)content kind:(PaperCopyType)kind
+                     appName:(nullable NSString *)appName NS_DESIGNATED_INITIALIZER;
+- (instancetype)initWithPath:(NSString *)path kind:(PaperCopyType)kind appName:(nullable NSString *)appName NS_DESIGNATED_INITIALIZER;
+
+@property(nonatomic, copy, nullable, readonly) NSString *appName;
+@property(nonatomic, assign, readonly) PaperCopyType kind;
+
+@property(nonatomic, copy, nullable, readonly) NSString *path;
+@property(nonatomic, copy, nullable, readonly) NSString *content;
+
+@property(nonatomic, copy, readonly) NSDate *timestamp;
+
+@end
+
+NS_ASSUME_NONNULL_END
