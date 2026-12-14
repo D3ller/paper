@@ -16,6 +16,23 @@
              ?: PaperFallbackVersion;
 }
 
++ (NSURL *)databaseURL {
+    NSError *error;
+    NSURL *support = [[NSFileManager defaultManager]
+          URLForDirectory:NSApplicationSupportDirectory
+                 inDomain:NSUserDomainMask
+        appropriateForURL:nil
+                   create:YES
+                    error:&error];
+    NSURL *dir = [support URLByAppendingPathComponent:@"fr.marinieres.paper"];
+    [[NSFileManager defaultManager] createDirectoryAtURL:dir
+                             withIntermediateDirectories:YES
+                                              attributes:nil
+                                                   error:&error];
+    NSURL *dbURL = [dir URLByAppendingPathComponent:@"paper.db"];
+    return dbURL;
+}
+
 + (NSString *)infoValueForKey:(NSString *)key {
   NSBundle *bundle = [NSBundle mainBundle];
   return [bundle objectForInfoDictionaryKey:key];

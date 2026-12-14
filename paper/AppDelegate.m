@@ -5,15 +5,15 @@
 #import "src/ui/Theme.h"
 
 #import "src/PaperApp.h"
+#import "src/PaperDatabase.h"
 #import "src/PaperCopy.h"
-#import "src/PaperStatusBar.h"
 #import "src/PaperSettings.h"
-
-#import "includes/db.h"
+#import "src/PaperStatusBar.h"
 
 @interface AppDelegate ()
 
 @property(strong) IBOutlet NSWindow *window;
+@property(nonatomic, strong) PaperDatabase *paperDatabase;
 @property(nonatomic, strong) PaperStatusBar *paperStatusBar;
 @property(nonatomic, strong) NSMutableArray<NSString *> *history;
 
@@ -26,9 +26,11 @@
 
   self.paperStatusBar = [[PaperStatusBar alloc] initWithDelegate:self];
   [PaperSettings registerDefaults];
-
+  
+  self.paperDatabase = [[PaperDatabase alloc] initWithPath:[NSString stringWithFormat:@"%@", [PaperApp databaseURL]]];
+  
   __block NSUInteger pastCounter = NSPasteboard.generalPasteboard.changeCount;
-  _history = [[NSMutableArray alloc] init];
+  self.history = [[NSMutableArray alloc] init];
 
   // we block 1password copy and copy from unauthorized zone from macOs
   NSSet<NSString *> *ignoredTypes = [NSSet setWithArray:@[
