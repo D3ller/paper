@@ -40,6 +40,17 @@
 
   // @todo add ignore apps like strongbox, password from apple and app like that
   // if that pass by any change to avoid problem lol.
+  //
+  //NSSet<NSString *> *ignoredAppId = [NSSet setWithArray:@[]];
+
+  NSRegularExpression *linkRegex = [NSRegularExpression
+      regularExpressionWithPattern:@"^https?://"
+                                   @"(?:www\\.)?[-a-zA-Z0-9@:%._+~#=]{"
+                                   @"1,256}"
+                                   @"\\.[a-zA-Z0-9()]{1,6}\\b[-a-zA-Z0-"
+                                   @"9()@:%_+.~#?&/=]*$"
+                           options:NSRegularExpressionCaseInsensitive
+                             error:nil];
 
   [NSTimer
       scheduledTimerWithTimeInterval:0.1
@@ -51,8 +62,6 @@
                                  if (pastCounter !=
                                      generalPasteboard.changeCount) {
                                    pastCounter = generalPasteboard.changeCount;
-
-                                   NSLog(@"%@", generalPasteboard);
 
                                    if ([ignoredTypes
                                            intersectsSet:
@@ -79,14 +88,29 @@
                                            [NSCharacterSet
                                                whitespaceAndNewlineCharacterSet]];
 
+                                   PaperCopyType kind = PaperCopyTypeText;
+
+                                   if ([linkRegex
+                                           numberOfMatchesInString:
+                                               trimmedCurrentString
+                                                           options:0
+                                                             range:
+                                                                 NSMakeRange(
+                                                                     0,
+                                                                     [trimmedCurrentString
+                                                                         length])] >
+                                       1) {
+                                     kind = PaperCopyTypeLink;
+                                   }
+
                                    PaperCopy *paperCopy = [[PaperCopy alloc]
                                        initWithText:currentString
-                                               kind:PaperCopyTypeText
+                                               kind:kind
                                             appName:nil];
 
                                    [weakSelf.history addObject:currentString];
 
-                                   NSLog(@"%@", currentString);
+                                   NSLog(@"%ld", [paperCopy kind]);
                                  }
                                }];
 }
