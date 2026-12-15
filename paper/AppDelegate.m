@@ -5,7 +5,6 @@
 #import "src/ui/Theme.h"
 
 #import "src/PaperApp.h"
-#import "src/PaperDatabase.h"
 #import "src/PaperCopy.h"
 #import "src/PaperDatabase.h"
 #import "src/PaperSettings.h"
@@ -102,7 +101,7 @@
                                                                      0,
                                                                      [trimmedCurrentString
                                                                          length])] >
-                                       1) {
+                                       0) {
                                      kind = PaperCopyTypeLink;
                                    }
 
