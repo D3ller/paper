@@ -16,6 +16,10 @@
              ?: PaperFallbackVersion;
 }
 
++ (NSString *)appBundleId {
+    return [self infoValueForKey:@"CFBundleIdentifier"] ?: PaperFallbackAppId;
+}
+
 + (NSURL *)databaseURL {
     NSError *error;
     NSURL *support = [[NSFileManager defaultManager]
@@ -24,7 +28,7 @@
         appropriateForURL:nil
                    create:YES
                     error:&error];
-    NSURL *dir = [support URLByAppendingPathComponent:@"fr.marinieres.paper"];
+    NSURL *dir = [support URLByAppendingPathComponent:[self appBundleId]];
     [[NSFileManager defaultManager] createDirectoryAtURL:dir
                              withIntermediateDirectories:YES
                                               attributes:nil
