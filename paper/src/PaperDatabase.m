@@ -2,7 +2,7 @@
 #import <sqlite3.h>
 
 @interface PaperDatabase ()
-@property (nonatomic, assign) sqlite3 *database;
+@property(nonatomic, assign) sqlite3 *database;
 @end
 
 @implementation PaperDatabase
@@ -13,23 +13,68 @@
     if (sqlite3_open(databaseURL.UTF8String, &_database) != SQLITE_OK) {
       return nil;
     }
-    [self createTables];
+    [self createTable];
   }
   return self;
 }
 
-- (BOOL)createTables {
+- (BOOL)createTable {
 
-  //history
-  
-  /*sqlite3_exec(_database, "", int (*callback)(void *, int, char **, char **),
-  void *, char **errmsg);*/
+  char *errorMessage;
+  const char *sqlRequest = "CREATE TABLE IF NOT EXISTS history ("
+                           "id INTEGER PRIMARY KEY,"
+                           "app_name TEXT,"
+                           "kind INTEGER,"
+                           "path TEXT,"
+                           "content TEXT,"
+                           "timestamp REAL"
+                           ");";
 
-      return YES;
+  if (sqlite3_exec(_database, sqlRequest, NULL, NULL, &errorMessage) !=
+      SQLITE_OK) {
+    NSLog(@"%s", errorMessage);
+    sqlite3_free(errorMessage);
+    return NO;
+  }
+
+  return YES;
+}
+
+- (BOOL)insertObject:(PaperCopy *)paperCopy {
+
+  NSString *appName =
+      paperCopy.appName ? [NSString stringWithFormat:@"'%@'", paperCopy.appName]
+                        : @"NULL";
+  NSString *path = paperCopy.path
+                       ? [NSString stringWithFormat:@"'%@'", paperCopy.path]
+                       : @"NULL";
+
+  NSString *content =
+      paperCopy.content ? [NSString stringWithFormat:@"'%@'", paperCopy.content]
+                        : @"NULL";
+
+  char *errorMessage;
+  const NSString *sqlRequest = [NSString
+      stringWithFormat:
+          @"INSERT INTO history (app_name, kind, path, content, timestamp)"
+          @"VALUES (%@, %lu, %@, %@, %f)",
+          appName, paperCopy.kind, path,
+          content,
+          [paperCopy.timestamp timeIntervalSince1970]];
+
+  if (sqlite3_exec(_database, sqlRequest.UTF8String, NULL, NULL,
+                   &errorMessage) != SQLITE_OK) {
+    NSLog(@"%s", errorMessage);
+    sqlite3_free(errorMessage);
+    return NO;
+  }
+
+  return YES;
 }
 
 - (void)dealloc {
-    if(_database) sqlite3_close(_database);
+  if (_database)
+    sqlite3_close(_database);
 }
 
 @end
