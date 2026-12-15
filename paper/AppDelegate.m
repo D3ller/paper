@@ -7,6 +7,7 @@
 #import "src/PaperApp.h"
 #import "src/PaperDatabase.h"
 #import "src/PaperCopy.h"
+#import "src/PaperDatabase.h"
 #import "src/PaperSettings.h"
 #import "src/PaperStatusBar.h"
 
@@ -26,11 +27,13 @@
 
   self.paperStatusBar = [[PaperStatusBar alloc] initWithDelegate:self];
   [PaperSettings registerDefaults];
-  
-  self.paperDatabase = [[PaperDatabase alloc] initWithPath:[NSString stringWithFormat:@"%@", [PaperApp databaseURL]]];
-  
+
+  self.paperDatabase = [[PaperDatabase alloc]
+      initWithPath:[NSString
+                       stringWithFormat:@"%@", [PaperApp databaseURL].path]];
+
   __block NSUInteger pastCounter = NSPasteboard.generalPasteboard.changeCount;
-  self.history = [[NSMutableArray alloc] init];
+  self.history = [[NSMutableArray alloc] initWithCapacity:1];
 
   // we block 1password copy and copy from unauthorized zone from macOs
   NSSet<NSString *> *ignoredTypes = [NSSet setWithArray:@[
@@ -108,9 +111,13 @@
                                                kind:kind
                                             appName:nil];
 
+                                   NSLog(@"%ld", [weakSelf.history count]);
+                                   if ([weakSelf.history count] > 0)
+                                     [weakSelf.history removeLastObject];
                                    [weakSelf.history addObject:currentString];
 
-                                   NSLog(@"%ld", [paperCopy kind]);
+                                   [weakSelf.paperDatabase
+                                       insertObject:paperCopy];
                                  }
                                }];
 }
