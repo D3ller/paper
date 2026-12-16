@@ -115,7 +115,6 @@
                                                kind:kind
                                             appName:nil];
 
-                                   NSLog(@"%ld", [weakSelf.history count]);
                                    if ([weakSelf.history count] > 0)
                                      [weakSelf.history removeLastObject];
                                    [weakSelf.history addObject:currentString];

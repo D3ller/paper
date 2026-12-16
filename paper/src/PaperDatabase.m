@@ -1,5 +1,6 @@
 #import "PaperDatabase.h"
-#import <sqlite3.h>
+#import <Foundation/Foundation.h>
+#import "PaperCopy.h"
 
 @interface PaperDatabase ()
 @property(nonatomic, assign) sqlite3 *database;
@@ -13,14 +14,15 @@
     if (sqlite3_open(databaseURL.UTF8String, &_database) != SQLITE_OK) {
       return nil;
     }
-    [self createTable];
+    if (![self createTable])
+      return nil;
   }
   return self;
 }
 
 - (BOOL)createTable {
 
-  char *errorMessage;
+  char *errorMessage = NULL;
   const char *sqlRequest = "CREATE TABLE IF NOT EXISTS history ("
                            "id INTEGER PRIMARY KEY,"
                            "app_name TEXT,"
@@ -42,31 +44,31 @@
 
 - (BOOL)insertObject:(PaperCopy *)paperCopy {
 
-  NSString *appName =
-      paperCopy.appName ? [NSString stringWithFormat:@"'%@'", paperCopy.appName]
-                        : @"NULL";
-  NSString *path = paperCopy.path
-                       ? [NSString stringWithFormat:@"'%@'", paperCopy.path]
-                       : @"NULL";
+  sqlite3_stmt *sqlStatement = NULL;
+  int rc = SQLITE_OK;
 
-  NSString *content =
-      paperCopy.content ? [NSString stringWithFormat:@"'%@'", paperCopy.content]
-                        : @"NULL";
+  const char *sqlRequest =
+      "INSERT INTO history (app_name, kind, path, content, timestamp) "
+      "VALUES (?, ?, ?, ?, ?)";
 
-  char *errorMessage;
-  const NSString *sqlRequest = [NSString
-      stringWithFormat:
-          @"INSERT INTO history (app_name, kind, path, content, timestamp)"
-          @"VALUES (%@, %lu, %@, %@, %f)",
-          appName, paperCopy.kind, path,
-          content,
-          [paperCopy.timestamp timeIntervalSince1970]];
+  if (sqlite3_prepare_v2(_database, sqlRequest, -1, &sqlStatement, 0) ==
+      SQLITE_OK) {
+    rc |= sqlite3_bind_text(sqlStatement, 1, paperCopy.appName.UTF8String, -1,
+                            SQLITE_TRANSIENT);
+    rc |= sqlite3_bind_int(sqlStatement, 2, paperCopy.kind);
+    rc |= sqlite3_bind_text(sqlStatement, 3, paperCopy.path.UTF8String, -1,
+                            SQLITE_TRANSIENT);
+    rc |= sqlite3_bind_text(sqlStatement, 4, paperCopy.content.UTF8String, -1,
+                            SQLITE_TRANSIENT);
+    rc |= sqlite3_bind_double(sqlStatement, 5,
+                              [paperCopy.timestamp timeIntervalSince1970]);
 
-  if (sqlite3_exec(_database, sqlRequest.UTF8String, NULL, NULL,
-                   &errorMessage) != SQLITE_OK) {
-    NSLog(@"%s", errorMessage);
-    sqlite3_free(errorMessage);
-    return NO;
+    if (rc == SQLITE_OK) {
+      if (sqlite3_step(sqlStatement) == SQLITE_DONE) {
+        sqlite3_finalize(sqlStatement);
+        return YES;
+      }
+    }
   }
 
   sqlite3_errmsg(_database);

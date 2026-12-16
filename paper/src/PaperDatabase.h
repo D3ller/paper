@@ -14,6 +14,11 @@ NS_ASSUME_NONNULL_BEGIN
 
 - (BOOL)insertObject:(PaperCopy *)paperCopy;
 
+- (BOOL)deleteObjectWithId:(sqlite3_int64)objectId;
+- (BOOL)clearHistory;
+
+- (NSArray<PaperCopy *> *)searchObject:(NSString *)searchTerm;
+
 @end
 
 NS_ASSUME_NONNULL_END
