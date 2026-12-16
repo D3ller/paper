@@ -14,9 +14,14 @@ typedef NS_ENUM(NSUInteger, PaperCopyType) {
 - (instancetype)init NS_UNAVAILABLE;
 + (instancetype)new NS_UNAVAILABLE;
 
+- (instancetype)initWithAppName:(nullable NSString *)appName
+                           kind:(PaperCopyType)kind
+                           path:(nullable NSString *)path
+                        content:(nullable NSString *)content
+                      timestamp:(NSDate *)timestamp NS_DESIGNATED_INITIALIZER;
 - (instancetype)initWithText:(NSString *)content kind:(PaperCopyType)kind
-                     appName:(nullable NSString *)appName NS_DESIGNATED_INITIALIZER;
-- (instancetype)initWithPath:(NSString *)path kind:(PaperCopyType)kind appName:(nullable NSString *)appName NS_DESIGNATED_INITIALIZER;
+                     appName:(nullable NSString *)appName;
+- (instancetype)initWithPath:(NSString *)path kind:(PaperCopyType)kind appName:(nullable NSString *)appName;
 
 @property(nonatomic, copy, nullable, readonly) NSString *appName;
 @property(nonatomic, assign, readonly) PaperCopyType kind;

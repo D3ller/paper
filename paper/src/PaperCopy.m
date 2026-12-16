@@ -3,30 +3,40 @@
 
 @implementation PaperCopy
 
-- (instancetype)initWithText:(NSString *)content
-                        kind:(PaperCopyType)kind
-                     appName:(nullable NSString *)appName {
-  NSParameterAssert(kind == PaperCopyTypeText || kind == PaperCopyTypeLink);
+- (instancetype)initWithAppName:(nullable NSString *)appName
+                           kind:(PaperCopyType)kind
+                           path:(nullable NSString *)path
+                        content:(nullable NSString *)content
+                      timestamp:(NSDate *)timestamp {
   self = [super init];
   if (self) {
-    _content = [content copy];
-    _kind = kind;
     _appName = [appName copy];
-    _timestamp = [NSDate date];
+    _kind = kind;
+    _path = [path copy];
+    _content = [content copy];
+    _timestamp = [timestamp copy];
   }
   return self;
 }
 
-- (instancetype)initWithPath:(NSString *)path kind:(PaperCopyType)kind appName:(nullable NSString *)appName {
-  NSParameterAssert(kind == PaperCopyTypeFile || kind == PaperCopyTypeImage);
-  self = [super init];
-  if (self) {
-    _path = [path copy];
-    _kind = kind;
-    _appName = [appName copy];
-    _timestamp = [NSDate date];
-  }
-  return self;
+- (instancetype)initWithText:(NSString *)content
+                        kind:(PaperCopyType)kind
+                     appName:(nullable NSString *)appName {
+  return [self initWithAppName:appName
+                          kind:kind
+                          path:nil
+                       content:content
+                     timestamp:[NSDate date]];
+}
+
+- (instancetype)initWithPath:(NSString *)path
+                        kind:(PaperCopyType)kind
+                     appName:(nullable NSString *)appName {
+  return [self initWithAppName:appName
+                          kind:kind
+                          path:path
+                       content:nil
+                     timestamp:[NSDate date]];
 }
 
 @end
