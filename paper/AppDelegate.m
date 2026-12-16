@@ -34,6 +34,11 @@
   __block NSUInteger pastCounter = NSPasteboard.generalPasteboard.changeCount;
   self.history = [[NSMutableArray alloc] initWithCapacity:1];
 
+  PaperCopy *lastObject = [weakSelf.paperDatabase getLastTextObject];
+  if (lastObject) {
+    [weakSelf.history addObject:lastObject.content];
+  }
+
   // we block 1password copy and copy from unauthorized zone from macOs
   NSSet<NSString *> *ignoredTypes = [NSSet setWithArray:@[
     @"org.nspasteboard.ConcealedType", @"org.nspasteboard.TransientType",

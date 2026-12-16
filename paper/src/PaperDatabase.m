@@ -69,7 +69,90 @@
     return NO;
   }
 
-  return YES;
+  sqlite3_errmsg(_database);
+  sqlite3_finalize(sqlStatement);
+  return NO;
+}
+
+- (nullable PaperCopy *)getLastTextObject {
+
+  // we only search the last object with text or link.
+  PaperCopy *paperCopy = nil;
+  sqlite3_stmt *sqlStatement = NULL;
+  const char *sqlRequest = "SELECT app_name, kind, content, timestamp FROM "
+                           "history WHERE kind IN (?, ?) ORDER "
+                           "BY timestamp DESC LIMIT 1";
+
+  if (sqlite3_prepare_v2(_database, sqlRequest, -1, &sqlStatement, 0) ==
+      SQLITE_OK) {
+    sqlite3_bind_int(sqlStatement, 1, PaperCopyTypeLink);
+    sqlite3_bind_int(sqlStatement, 2, PaperCopyTypeText);
+    while (sqlite3_step(sqlStatement) == SQLITE_ROW) {
+
+      const unsigned char *rawAppName = sqlite3_column_text(sqlStatement, 0);
+      NSString *appName =
+          rawAppName ? [NSString stringWithUTF8String:(const char *)rawAppName]
+                     : nil;
+
+      PaperCopyType kind = sqlite3_column_int(sqlStatement, 1);
+
+      const unsigned char *rawContent = sqlite3_column_text(sqlStatement, 2);
+      NSString *content =
+          rawContent ? [NSString stringWithUTF8String:(const char *)rawContent]
+                     : nil;
+
+      double rawTimestamp = sqlite3_column_double(sqlStatement, 3);
+      NSDate *timestamp = [NSDate dateWithTimeIntervalSince1970:rawTimestamp];
+
+      paperCopy = [[PaperCopy alloc] initWithAppName:appName
+                                                kind:kind
+                                                path:nil
+                                             content:content
+                                           timestamp:timestamp];
+    }
+  } else {
+    // @todo add log
+    sqlite3_errmsg(_database);
+  }
+
+  sqlite3_finalize(sqlStatement);
+  return paperCopy;
+}
+
+- (BOOL)clearHistory {
+  char *errorMessage = NULL;
+  const char *sqlRequest = "PRAGMA secure_delete = ON; DELETE FROM history";
+  if (sqlite3_exec(_database, sqlRequest, NULL, NULL, &errorMessage) ==
+      SQLITE_OK) {
+    return YES;
+  }
+  //@todo log stp
+  sqlite3_free(errorMessage);
+  return NO;
+}
+
+- (BOOL)deleteObjectWithId:(sqlite3_int64)objectId {
+  const char *sqlRequest = "DELETE from history WHERE id = ?";
+  sqlite3_stmt *sqlStatement = NULL;
+
+  if (sqlite3_prepare_v2(_database, sqlRequest, -1, &sqlStatement, 0) ==
+      SQLITE_OK) {
+    sqlite3_bind_int64(sqlStatement, 1, objectId);
+    if (sqlite3_step(sqlStatement) == SQLITE_DONE) {
+      sqlite3_finalize(sqlStatement);
+      if (sqlite3_changes(_database) > 0)
+        return YES;
+    }
+  }
+
+  //@todo log here
+  sqlite3_finalize(sqlStatement);
+  return NO;
+}
+
+- (NSArray<PaperCopy *> *)searchObject:(NSString *)searchTerm {
+  NSMutableArray<PaperCopy *> *paperArray =
+      [[NSMutableArray<PaperCopy *> alloc] initWithCapacity:10];
 }
 
 - (void)dealloc {
