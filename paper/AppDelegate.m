@@ -107,6 +107,8 @@
                                                                      [trimmedCurrentString
                                                                          length])] >
                                        0) {
+                                     if (![PaperSettings keepLinks])
+                                       return;
                                      kind = PaperCopyTypeLink;
                                    }
 
