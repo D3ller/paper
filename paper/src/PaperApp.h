@@ -8,6 +8,7 @@ NS_ASSUME_NONNULL_BEGIN
 + (NSString *)appName;
 + (NSString *)appVersion;
 + (NSURL *)databaseURL;
++ (NSURL *)logURL;
 
 @end
 

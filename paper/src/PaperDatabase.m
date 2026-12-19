@@ -1,4 +1,5 @@
 #import "PaperDatabase.h"
+#import "PaperLog.h"
 #import <Foundation/Foundation.h>
 #import "PaperCopy.h"
 
@@ -114,8 +115,7 @@
                                            timestamp:timestamp];
     }
   } else {
-    // @todo add log
-    sqlite3_errmsg(_database);
+    [PaperLog error:[NSString stringWithUTF8String:sqlite3_errmsg(_database)] category:@"database"];
   }
 
   sqlite3_finalize(sqlStatement);
@@ -129,8 +129,7 @@
       SQLITE_OK) {
     return YES;
   }
-  //@todo log stp
-  sqlite3_free(errorMessage);
+  [PaperLog error:[NSString stringWithUTF8String:sqlite3_errmsg(_database)] category:@"database"];
   return NO;
 }
 
@@ -148,7 +147,7 @@
     }
   }
 
-  //@todo log here
+  [PaperLog error:[NSString stringWithUTF8String:"Unvailable to delete this item from the history"] category:@"database"];
   sqlite3_finalize(sqlStatement);
   return NO;
 }
