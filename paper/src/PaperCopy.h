@@ -6,7 +6,8 @@ typedef NS_ENUM(NSUInteger, PaperCopyType) {
   PaperCopyTypeLink = 1,
   PaperCopyTypeImage,
   PaperCopyTypeText,
-  PaperCopyTypeFile
+  PaperCopyTypeFile,
+  PaperCopyTypeAll
 };
 
 @interface PaperCopy : NSObject
