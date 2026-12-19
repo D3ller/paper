@@ -17,7 +17,7 @@ NS_ASSUME_NONNULL_BEGIN
 - (BOOL)deleteObjectWithId:(sqlite3_int64)objectId;
 - (BOOL)clearHistory;
 
-- (NSArray<PaperCopy *> *)searchObject:(NSString *)searchTerm;
+- (NSArray<PaperCopy *> *)searchObject:(NSString *)searchTerm type:(PaperCopyType)type;
 
 @end
 

@@ -26,11 +26,12 @@
   const char *sqlRequest = "CREATE TABLE IF NOT EXISTS history ("
                            "id INTEGER PRIMARY KEY,"
                            "app_name TEXT,"
-                           "kind INTEGER,"
+                           "kind INTEGER NOT NULL,"
                            "path TEXT,"
                            "content TEXT,"
-                           "timestamp REAL"
-                           ");";
+                           "timestamp REAL NOT NULL"
+                           ");"
+                           "CREATE INDEX IF NOT EXISTS order_by_timestamp ON history(timestamp)";
 
   if (sqlite3_exec(_database, sqlRequest, NULL, NULL, &errorMessage) !=
       SQLITE_OK) {
@@ -152,9 +153,53 @@
   return NO;
 }
 
-- (NSArray<PaperCopy *> *)searchObject:(NSString *)searchTerm {
+- (NSArray<PaperCopy *> *)searchObject:(NSString *)searchTerm
+                                  type:(PaperCopyType)type {
+  sqlite3_stmt *sqlStatement = NULL;
+  char additionnalRequest[1024] = {0};
   NSMutableArray<PaperCopy *> *paperArray =
       [[NSMutableArray<PaperCopy *> alloc] initWithCapacity:10];
+  NSArray<PaperCopy *> *result = nil;
+
+  if (type != PaperCopyTypeAll) {
+    snprintf(additionnalRequest, sizeof(additionnalRequest), "AND kind = %ld", (long)type);
+  }
+
+  NSLog(@"%s", additionnalRequest);
+  NSString *sqlString = [NSString stringWithFormat:@"SELECT app_name, kind, substr(content, 1, 300), timestamp from history WHERE content LIKE ? %s LIMIT 200", additionnalRequest];
+  const char *sqlRequest = sqlString.UTF8String;
+
+  if (sqlite3_prepare_v2(_database, sqlRequest, -1, &sqlStatement, 0) ==
+      SQLITE_OK) {
+    NSString *likePattern = [NSString stringWithFormat:@"%%%@%%", searchTerm];
+    sqlite3_bind_text(sqlStatement, 1, likePattern.UTF8String, -1,
+                      SQLITE_TRANSIENT);
+
+    while (sqlite3_step(sqlStatement) == SQLITE_ROW) {
+      const unsigned char *rawAppName = sqlite3_column_text(sqlStatement, 0);
+      NSString *appName =
+          rawAppName ? [NSString stringWithUTF8String:(const char *)rawAppName]
+                     : nil;
+
+      PaperCopyType kind = sqlite3_column_int(sqlStatement, 1);
+
+      const unsigned char *rawContent = sqlite3_column_text(sqlStatement, 2);
+      NSString *content =
+          rawContent ? [NSString stringWithUTF8String:(const char *)rawContent]
+                     : nil;
+
+      double rawTimestamp = sqlite3_column_double(sqlStatement, 3);
+      NSDate *timestamp = [NSDate dateWithTimeIntervalSince1970:rawTimestamp];
+
+      PaperCopy *copy = [[PaperCopy alloc] initWithAppName:appName kind:kind path:nil content:content timestamp:timestamp];
+      [paperArray addObject:copy];
+    }
+
+    result = [paperArray copy];
+  }
+
+  sqlite3_finalize(sqlStatement);
+  return result;
 }
 
 - (void)dealloc {
