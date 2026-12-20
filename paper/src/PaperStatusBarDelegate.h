@@ -3,5 +3,6 @@
 @protocol PaperStatusBarDelegate <NSObject>
 
 - (void)statusBarRequestHistory;
+- (void)statusBarRequestSettings;
 
 @end

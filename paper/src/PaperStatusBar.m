@@ -22,10 +22,9 @@
   NSStatusBar *statusBar = [NSStatusBar systemStatusBar];
   self.statusItem = [statusBar statusItemWithLength:NSVariableStatusItemLength];
 
-  NSImage *icon =
-      [NSImage imageWithSystemSymbolName:@"document.fill"
-                accessibilityDescription:[NSString stringWithFormat:@"%@ icon",
-                                                                    appName]];
+  NSImage *icon = [NSImage imageNamed:@"MenuBarIcon"];
+  icon.accessibilityDescription =
+      [NSString stringWithFormat:@"%@ icon", appName];
   icon.template = YES;
   self.statusItem.button.image = icon;
 
@@ -34,12 +33,16 @@
                                             action:@selector(historyClicked)
                                      keyEquivalent:@"h"];
   historyItem.target = self;
+
+  NSMenuItem *settingsItem = [menu addItemWithTitle:@"Settings" action:@selector(settingsClicked) keyEquivalent:@","];
+  settingsItem.target = self;
+
+  [menu addItem:[NSMenuItem separatorItem]];
   NSMenuItem *supportItem =
       [menu addItemWithTitle:[NSString stringWithFormat:@"Support %@", appName]
                       action:@selector(openSupportURL)
                keyEquivalent:@""];
   supportItem.target = self;
-  [menu addItem:[NSMenuItem separatorItem]];
   NSMenuItem *versionItem =
       [menu addItemWithTitle:[NSString stringWithFormat:@"%@ v%@", appName,
                                                         [PaperApp appVersion]]
@@ -61,6 +64,10 @@
 - (void)openSupportURL {
   NSURL *url = [NSURL URLWithString:@"https://ko-fi.com/d3ller"];
   [[NSWorkspace sharedWorkspace] openURL:url];
+}
+
+- (void)settingsClicked {
+  [self.delegate statusBarRequestSettings];
 }
 
 @end
