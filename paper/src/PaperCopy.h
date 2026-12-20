@@ -24,6 +24,7 @@ typedef NS_ENUM(NSUInteger, PaperCopyType) {
                      appName:(nullable NSString *)appName;
 - (instancetype)initWithPath:(NSString *)path kind:(PaperCopyType)kind appName:(nullable NSString *)appName;
 
+@property(nonatomic, assign) int64_t objectId;
 @property(nonatomic, copy, nullable, readonly) NSString *appName;
 @property(nonatomic, assign, readonly) PaperCopyType kind;
 

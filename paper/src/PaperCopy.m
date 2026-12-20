@@ -39,4 +39,8 @@
                      timestamp:[NSDate date]];
 }
 
+- (NSString *)description {
+    return [NSString stringWithFormat:@"appName: %@\nkind: %ld\npath: %@\ncontent: %@\ntimestamp: %@", _appName, _kind, _path, _content, _timestamp];
+}
+
 @end
