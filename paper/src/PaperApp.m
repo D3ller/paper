@@ -21,7 +21,7 @@
   return [self infoValueForKey:@"CFBundleIdentifier"] ?: PaperFallbackAppId;
 }
 
-+ (NSURL *)logURL {
++ (nullable NSURL *)logURL {
   NSError *error = nil;
   NSString *appLogDirectory =
       [[NSString stringWithFormat:@"~/Library/Logs/%@", [self appBundleId]]
