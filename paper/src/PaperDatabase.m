@@ -19,6 +19,7 @@
   self = [super init];
   if (self) {
     if (sqlite3_open(databaseURL.UTF8String, &_database) != SQLITE_OK) {
+      sqlite3_close(_database);
       return nil;
     }
     if (![self createTable])
