@@ -65,7 +65,7 @@
       SQLITE_OK) {
     rc |= sqlite3_bind_text(sqlStatement, 1, paperCopy.appName.UTF8String, -1,
                             SQLITE_TRANSIENT);
-    rc |= sqlite3_bind_int(sqlStatement, 2, paperCopy.kind);
+    rc |= sqlite3_bind_int64(sqlStatement, 2, paperCopy.kind);
     rc |= sqlite3_bind_text(sqlStatement, 3, paperCopy.path.UTF8String, -1,
                             SQLITE_TRANSIENT);
     rc |= sqlite3_bind_text(sqlStatement, 4, paperCopy.content.UTF8String, -1,
