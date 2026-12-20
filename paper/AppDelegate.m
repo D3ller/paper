@@ -1,6 +1,6 @@
 #import "src/ui/views/HistoryPanel.h"
-#import <AppKit/AppKit.h>
 #import "src/ui/views/HistoryView.h"
+#import <AppKit/AppKit.h>
 #import <Foundation/Foundation.h>
 
 #import "AppDelegate.h"
@@ -42,6 +42,9 @@
     [weakSelf.history addObject:lastObject.content];
   }
 
+  NSMutableArray<PaperCopy *> *allObjects =
+      [weakSelf.paperDatabase recentCopiesWithLimit].copy;
+
   // we block 1password copy and copy from unauthorized zone from macOs
   NSSet<NSString *> *ignoredTypes = [NSSet setWithArray:@[
     @"org.nspasteboard.ConcealedType", @"org.nspasteboard.TransientType",
@@ -62,17 +65,29 @@
                            options:NSRegularExpressionCaseInsensitive
                              error:nil];
 
-  [NSTimer
-      scheduledTimerWithTimeInterval:0.1
-                             repeats:YES
-                               block:^(NSTimer *time) {
+  [NSTimer scheduledTimerWithTimeInterval:0.1
+                                  repeats:YES
+                                    block:^(NSTimer *time){
+                                        
                                  NSPasteboard *generalPasteboard =
                                      NSPasteboard.generalPasteboard;
 
                                  if (pastCounter !=
                                      generalPasteboard.changeCount) {
+
+                                         NSRunningApplication *application =
+                                             [[NSWorkspace sharedWorkspace] frontmostApplication];
+                                   NSString *appName =
+                                       [generalPasteboard
+                                           stringForType:
+                                               @"org.nspasteboard.source"]
+                                           ?: [application bundleIdentifier];
                                    pastCounter = generalPasteboard.changeCount;
 
+                                   if ([ignoredAppIds containsObject:appName]) {
+                                     return;
+                                   }
+                                   
                                    if ([ignoredTypes
                                            intersectsSet:
                                                [NSSet setWithArray:
@@ -118,7 +133,7 @@
                                    PaperCopy *paperCopy = [[PaperCopy alloc]
                                        initWithText:currentString
                                                kind:kind
-                                            appName:nil];
+                                            appName:appName];
 
                                    if ([weakSelf.history count] > 0)
                                      [weakSelf.history removeLastObject];
