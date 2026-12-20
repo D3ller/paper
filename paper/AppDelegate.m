@@ -1,3 +1,6 @@
+#import "src/ui/views/HistoryPanel.h"
+#import <AppKit/AppKit.h>
+#import "src/ui/views/HistoryView.h"
 #import <Foundation/Foundation.h>
 
 #import "AppDelegate.h"
@@ -10,7 +13,7 @@
 #import "src/PaperSettings.h"
 #import "src/PaperStatusBar.h"
 
-@interface AppDelegate ()
+@interface AppDelegate () <NSWindowDelegate>
 
 @property(strong) IBOutlet NSWindow *window;
 @property(nonatomic, strong) PaperDatabase *paperDatabase;
@@ -129,50 +132,35 @@
 
 - (void)openHistoryWindow {
 
-  NSRect frame = NSMakeRect(0, 0, panelWidth, panelHeight);
-  NSRect screen = NSScreen.mainScreen.visibleFrame;
-  NSRect windowFrame = NSMakeRect(
-      NSMidX(screen) - panelWidth / 2,
-      NSMaxY(screen) - screen.size.height * panelTopRatio - panelHeight,
-      panelWidth, panelHeight);
+  if (_window == nil) {
+    HistoryView *historyView = [[HistoryView alloc]
+        initWithFrame:NSMakeRect(0, 0, panelWidth, panelHeight)];
 
-  NSView *view = [[NSView alloc] initWithFrame:frame];
-  view.wantsLayer = YES;
-  view.layer.cornerRadius = 26;
-  view.layer.cornerCurve = kCACornerCurveContinuous;
-  view.layer.masksToBounds = YES;
+    NSRect screen = NSScreen.mainScreen.visibleFrame;
+    NSRect windowFrame = NSMakeRect(
+        NSMidX(screen) - panelWidth / 2,
+        NSMaxY(screen) - screen.size.height * panelTopRatio - panelHeight,
+        panelWidth, panelHeight);
 
-  NSVisualEffectView *blur =
-      [[NSVisualEffectView alloc] initWithFrame:view.bounds];
-  blur.material = NSVisualEffectMaterialUnderWindowBackground;
-  blur.blendingMode = NSVisualEffectBlendingModeBehindWindow;
-  blur.state = NSVisualEffectStateActive;
-  blur.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
-  [view addSubview:blur];
+    _window = [[HistoryPanel alloc]
+        initWithContentRect:windowFrame
+                  styleMask:NSWindowStyleMaskBorderless |
+                            NSWindowStyleMaskNonactivatingPanel
+                    backing:NSBackingStoreBuffered
+                      defer:YES];
 
-  NSView *scrim = [[NSView alloc] initWithFrame:view.bounds];
-  scrim.wantsLayer = YES;
-  scrim.layer.backgroundColor = [NSColor colorWithWhite:0 alpha:0.6].CGColor;
-  scrim.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
-  [view addSubview:scrim];
+    _window.delegate = self;
+    _window.level = NSFloatingWindowLevel;
+    _window.appearance =
+        [NSAppearance appearanceNamed:NSAppearanceNameDarkAqua];
 
-  _window =
-      [[NSWindow alloc] initWithContentRect:windowFrame
-                                  styleMask:NSWindowStyleMaskBorderless |
-                                            NSWindowStyleMaskNonactivatingPanel
-                                    backing:NSBackingStoreBuffered
-                                      defer:NO];
-
-  _window.level = NSFloatingWindowLevel;
-  _window.appearance = [NSAppearance appearanceNamed:NSAppearanceNameDarkAqua];
-
-  [_window setTitle:[NSString stringWithFormat:@"%@ – Clipboard history",
-                                               [PaperApp appName]]];
-  _window.opaque = NO;
-  _window.backgroundColor = [NSColor clearColor];
-  _window.hasShadow = NO;
-  _window.contentView = view;
-
+    [_window setTitle:[NSString stringWithFormat:@"%@ – Clipboard history",
+                                                 [PaperApp appName]]];
+    _window.opaque = NO;
+    _window.backgroundColor = [NSColor clearColor];
+    _window.hasShadow = NO;
+    _window.contentView = historyView;
+  }
   [_window makeKeyAndOrderFront:nil];
 }
 
@@ -186,6 +174,9 @@
 
 - (void)statusBarRequestHistory {
   [self openHistoryWindow];
+}
+
+- (void)statusBarRequestSettings {
 }
 
 @end
