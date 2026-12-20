@@ -1,6 +1,7 @@
-#import "PaperCopy.h"
 #import <Foundation/Foundation.h>
 #import <sqlite3.h>
+
+#import "PaperCopy.h"
 
 NS_ASSUME_NONNULL_BEGIN
 

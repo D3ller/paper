@@ -1,10 +1,16 @@
+#import <Foundation/Foundation.h>
+
+#import "PaperCopy.h"
 #import "PaperDatabase.h"
 #import "PaperLog.h"
-#import <Foundation/Foundation.h>
-#import "PaperCopy.h"
 
 @interface PaperDatabase ()
+
 @property(nonatomic, assign) sqlite3 *database;
+
+- (PaperCopy *)paperCopyFromStatement:(sqlite3_stmt *)sqlStatement;
+- (void)logDatabaseError;
+
 @end
 
 @implementation PaperDatabase
@@ -24,19 +30,20 @@
 - (BOOL)createTable {
 
   char *errorMessage = NULL;
-  const char *sqlRequest = "CREATE TABLE IF NOT EXISTS history ("
-                           "id INTEGER PRIMARY KEY,"
-                           "app_name TEXT,"
-                           "kind INTEGER NOT NULL,"
-                           "path TEXT,"
-                           "content TEXT,"
-                           "timestamp REAL NOT NULL"
-                           ");"
-                           "CREATE INDEX IF NOT EXISTS order_by_timestamp ON history(timestamp)";
+  const char *sqlRequest =
+      "CREATE TABLE IF NOT EXISTS history ("
+      "id INTEGER PRIMARY KEY,"
+      "app_name TEXT,"
+      "kind INTEGER NOT NULL,"
+      "path TEXT,"
+      "content TEXT,"
+      "timestamp REAL NOT NULL"
+      ");"
+      "CREATE INDEX IF NOT EXISTS order_by_timestamp ON history(timestamp)";
 
   if (sqlite3_exec(_database, sqlRequest, NULL, NULL, &errorMessage) !=
       SQLITE_OK) {
-    NSLog(@"%s", errorMessage);
+    [PaperLog error:@(errorMessage) category:@"database creation"];
     sqlite3_free(errorMessage);
     return NO;
   }
@@ -73,7 +80,7 @@
     }
   }
 
-  sqlite3_errmsg(_database);
+  [self logDatabaseError];
   sqlite3_finalize(sqlStatement);
   return NO;
 }
@@ -83,39 +90,20 @@
   // we only search the last object with text or link.
   PaperCopy *paperCopy = nil;
   sqlite3_stmt *sqlStatement = NULL;
-  const char *sqlRequest = "SELECT app_name, kind, content, timestamp FROM "
-                           "history WHERE kind IN (?, ?) ORDER "
-                           "BY timestamp DESC LIMIT 1";
+  const char *sqlRequest =
+      "SELECT id, app_name, kind, path, content, timestamp FROM "
+      "history WHERE kind IN (?, ?) ORDER "
+      "BY timestamp DESC LIMIT 1";
 
   if (sqlite3_prepare_v2(_database, sqlRequest, -1, &sqlStatement, 0) ==
       SQLITE_OK) {
     sqlite3_bind_int(sqlStatement, 1, PaperCopyTypeLink);
     sqlite3_bind_int(sqlStatement, 2, PaperCopyTypeText);
     while (sqlite3_step(sqlStatement) == SQLITE_ROW) {
-
-      const unsigned char *rawAppName = sqlite3_column_text(sqlStatement, 0);
-      NSString *appName =
-          rawAppName ? [NSString stringWithUTF8String:(const char *)rawAppName]
-                     : nil;
-
-      PaperCopyType kind = sqlite3_column_int(sqlStatement, 1);
-
-      const unsigned char *rawContent = sqlite3_column_text(sqlStatement, 2);
-      NSString *content =
-          rawContent ? [NSString stringWithUTF8String:(const char *)rawContent]
-                     : nil;
-
-      double rawTimestamp = sqlite3_column_double(sqlStatement, 3);
-      NSDate *timestamp = [NSDate dateWithTimeIntervalSince1970:rawTimestamp];
-
-      paperCopy = [[PaperCopy alloc] initWithAppName:appName
-                                                kind:kind
-                                                path:nil
-                                             content:content
-                                           timestamp:timestamp];
+      paperCopy = [self paperCopyFromStatement:sqlStatement];
     }
   } else {
-    [PaperLog error:[NSString stringWithUTF8String:sqlite3_errmsg(_database)] category:@"database"];
+    [self logDatabaseError];
   }
 
   sqlite3_finalize(sqlStatement);
@@ -129,7 +117,7 @@
       SQLITE_OK) {
     return YES;
   }
-  [PaperLog error:[NSString stringWithUTF8String:sqlite3_errmsg(_database)] category:@"database"];
+  [self logDatabaseError];
   return NO;
 }
 
@@ -142,12 +130,15 @@
     sqlite3_bind_int64(sqlStatement, 1, objectId);
     if (sqlite3_step(sqlStatement) == SQLITE_DONE) {
       sqlite3_finalize(sqlStatement);
-      if (sqlite3_changes(_database) > 0)
+      if (sqlite3_changes(_database) > 0) {
         return YES;
+      } else {
+        return NO;
+      }
     }
   }
 
-  [PaperLog error:[NSString stringWithUTF8String:"Unvailable to delete this item from the history"] category:@"database"];
+  [self logDatabaseError];
   sqlite3_finalize(sqlStatement);
   return NO;
 }
@@ -199,6 +190,27 @@
 
   sqlite3_finalize(sqlStatement);
   return result;
+}
+
+- (PaperCopy *)paperCopyFromStatement:(sqlite3_stmt *)statement {
+  const unsigned char *rawAppName = sqlite3_column_text(statement, 1);
+  const unsigned char *rawPath = sqlite3_column_text(statement, 3);
+  const unsigned char *rawContent = sqlite3_column_text(statement, 4);
+
+  PaperCopy *paperCopy = [[PaperCopy alloc]
+      initWithAppName:rawAppName ? @((const char *)rawAppName) : nil
+                 kind:sqlite3_column_int(statement, 2)
+                 path:rawPath ? @((const char *)rawPath) : nil
+              content:rawContent ? @((const char *)rawContent) : nil
+            timestamp:[NSDate
+                          dateWithTimeIntervalSince1970:sqlite3_column_double(
+                                                            statement, 5)]];
+  paperCopy.objectId = sqlite3_column_int64(statement, 0);
+  return paperCopy;
+}
+
+- (void)logDatabaseError {
+  [PaperLog error:@(sqlite3_errmsg(_database)) category:@"database"];
 }
 
 - (void)dealloc {
