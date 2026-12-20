@@ -85,6 +85,31 @@
   return NO;
 }
 
+- (NSArray<PaperCopy *> *)recentCopiesWithLimit {
+  //@todo add limit argument
+  NSMutableArray<PaperCopy *> *temporyPaperArray =
+      [[NSMutableArray alloc] init];
+  sqlite3_stmt *sqlStatement = NULL;
+  const char *sqlRequest =
+      "SELECT id, app_name, kind, path, content, timestamp FROM "
+      "history ORDER "
+      "BY timestamp DESC LIMIT 2000";
+
+  if (sqlite3_prepare_v2(_database, sqlRequest, -1, &sqlStatement, 0) ==
+      SQLITE_OK) {
+
+    while (sqlite3_step(sqlStatement) == SQLITE_ROW) {
+      [temporyPaperArray addObject:[self paperCopyFromStatement:sqlStatement]];
+    }
+
+  } else {
+    [self logDatabaseError];
+  }
+
+  sqlite3_finalize(sqlStatement);
+  return [temporyPaperArray copy];
+}
+
 - (nullable PaperCopy *)getLastTextObject {
 
   // we only search the last object with text or link.

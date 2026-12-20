@@ -12,6 +12,7 @@ NS_ASSUME_NONNULL_BEGIN
     NS_DESIGNATED_INITIALIZER;
 
 - (nullable PaperCopy *)getLastTextObject;
+- (NSArray<PaperCopy *> *)recentCopiesWithLimit;
 
 - (BOOL)insertObject:(PaperCopy *)paperCopy;
 
