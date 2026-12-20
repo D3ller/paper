@@ -1,4 +1,5 @@
 #import <Foundation/Foundation.h>
+
 #import "PaperStatusBarDelegate.h"
 
 NS_ASSUME_NONNULL_BEGIN
