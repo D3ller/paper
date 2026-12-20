@@ -173,15 +173,21 @@
   sqlite3_stmt *sqlStatement = NULL;
   char additionnalRequest[1024] = {0};
   NSMutableArray<PaperCopy *> *paperArray =
-      [[NSMutableArray<PaperCopy *> alloc] initWithCapacity:10];
+      [[NSMutableArray<PaperCopy *> alloc] init];
   NSArray<PaperCopy *> *result = nil;
 
   if (type != PaperCopyTypeAll) {
-    snprintf(additionnalRequest, sizeof(additionnalRequest), "AND kind = %ld", (long)type);
+    snprintf(additionnalRequest, sizeof(additionnalRequest), "AND kind = %ld",
+             (long)type);
   }
 
-  NSLog(@"%s", additionnalRequest);
-  NSString *sqlString = [NSString stringWithFormat:@"SELECT app_name, kind, substr(content, 1, 300), timestamp from history WHERE content LIKE ? %s LIMIT 200", additionnalRequest];
+  //escapthe the % %
+  NSString *sqlString = [NSString
+      stringWithFormat:
+          @"SELECT id, app_name, kind, path, substr(content, 1, 300), "
+          @"timestamp from history WHERE content LIKE ? %s ORDER BY "
+          @"timestamp DESC  LIMIT 200",
+          additionnalRequest];
   const char *sqlRequest = sqlString.UTF8String;
 
   if (sqlite3_prepare_v2(_database, sqlRequest, -1, &sqlStatement, 0) ==
@@ -191,28 +197,14 @@
                       SQLITE_TRANSIENT);
 
     while (sqlite3_step(sqlStatement) == SQLITE_ROW) {
-      const unsigned char *rawAppName = sqlite3_column_text(sqlStatement, 0);
-      NSString *appName =
-          rawAppName ? [NSString stringWithUTF8String:(const char *)rawAppName]
-                     : nil;
-
-      PaperCopyType kind = sqlite3_column_int(sqlStatement, 1);
-
-      const unsigned char *rawContent = sqlite3_column_text(sqlStatement, 2);
-      NSString *content =
-          rawContent ? [NSString stringWithUTF8String:(const char *)rawContent]
-                     : nil;
-
-      double rawTimestamp = sqlite3_column_double(sqlStatement, 3);
-      NSDate *timestamp = [NSDate dateWithTimeIntervalSince1970:rawTimestamp];
-
-      PaperCopy *copy = [[PaperCopy alloc] initWithAppName:appName kind:kind path:nil content:content timestamp:timestamp];
-      [paperArray addObject:copy];
+      [paperArray addObject:[self paperCopyFromStatement:sqlStatement]];
     }
 
-    result = [paperArray copy];
+  } else {
+    [self logDatabaseError];
   }
 
+  result = [paperArray copy];
   sqlite3_finalize(sqlStatement);
   return result;
 }
